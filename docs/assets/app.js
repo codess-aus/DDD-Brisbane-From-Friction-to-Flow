@@ -21,21 +21,18 @@
   let frame = 0;
   let scrollLockUntil = 0;
   let scrollTimer;
+  let statusTimer;
   let speech;
+  let speechActive = false;
+  let speechQueue = [];
+  let pendingChapter;
+  let finishingNarration = false;
+  const voicePaces = new Map();
   let voices = [];
   let audioContext;
   let masterGain;
   let ambientNodes = [];
   let audioRequest = 0;
-
-  function waterArt(index) {
-    let paths = "";
-    for (let i = 0; i < 53; i++) {
-      const shift = i * 4.7;
-      paths += `<path class="contour" d="M-100 ${730 + shift} C160 ${880 + shift} 310 ${490 + shift} 535 ${575 + shift} C730 ${650 + shift} 765 ${790 + shift} 955 ${565 + shift} C1135 ${350 + shift * .8} 860 ${230 + shift * .65} 1050 ${115 + shift * .65} C1190 ${30 + shift * .8} 1310 ${165 + shift} 1450 ${115 + shift}"/>`;
-    }
-    return `<div class="water-art" aria-hidden="true"><div class="water-orb"></div><svg viewBox="0 0 1400 1000" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="river-${index}" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#163f43" stop-opacity="0"/><stop offset=".48" stop-color="#61d6af" stop-opacity=".14"/><stop offset=".7" stop-color="#c1f3cc" stop-opacity=".27"/><stop offset="1" stop-color="#154f51" stop-opacity=".03"/></linearGradient><filter id="blur-${index}"><feGaussianBlur stdDeviation="25"/></filter></defs><path d="M300 1000C510 660 600 900 930 680S980 320 1150 180" fill="none" stroke="url(#river-${index})" stroke-width="150" filter="url(#blur-${index})"/><g class="water-ribbon">${paths}</g><g class="water-ribbon ribbon-b"><path d="M-100 980C270 640 410 920 720 810S1220 360 1090 180" fill="none" stroke="url(#river-${index})" stroke-width="85"/></g><g class="water-ribbon ribbon-c"><ellipse cx="1040" cy="480" rx="270" ry="180" transform="rotate(-35 1040 480)" fill="none" stroke="url(#river-${index})" stroke-width="1"/><circle class="water-spark" cx="1000" cy="380" r="2"/><circle class="water-spark" cx="870" cy="690" r="1.5"/><circle class="water-spark" cx="1200" cy="240" r="1.5"/></g></svg></div>`;
-  }
 
   function render() {
     $("journey").innerHTML = chapters.map((chapter, i) => {
@@ -44,13 +41,19 @@
       const heading = hero ? "h1" : "h2";
       const cards = chapter.cards ? `<div class="insight-cards">${chapter.cards.map(([title, text], n) => `<article class="insight-card"><span class="card-index">0${n + 1}</span><h3>${title}</h3><p>${text}</p></article>`).join("")}</div>` : "";
       const demo = chapter.demo ? `<div class="demo-card"><div class="demo-header"><span class="demo-tag">${chapter.demo.tag}</span><span class="feature-tag">${chapter.demo.feature}</span></div><div class="demo-body"><div class="prompt-block"><span class="prompt-label">THE INTENT, NOT JUST THE INSTRUCTION</span><p class="prompt-text">${escape(chapter.demo.prompt)}</p><button class="copy-button" data-copy="${i}">Copy demo prompt</button></div><ol class="demo-steps">${chapter.demo.steps.map((step) => `<li>${step}</li>`).join("")}</ol></div></div>` : "";
-      return `<section id="chapter-${i + 1}" class="chapter mood-${chapter.mood}${detail ? " has-detail" : ""}" aria-labelledby="heading-${i}" data-chapter="${i}">${waterArt(i)}<div class="chapter-content"><p class="eyebrow"><span class="eyebrow-line"></span>${chapter.label}</p><${heading} id="heading-${i}">${chapter.heading}</${heading}><p class="chapter-description">${chapter.description}</p>${hero ? `<div class="hero-actions"><button class="primary-button" id="begin-button">Begin the journey ${icon("arrow")}</button><button class="quiet-link" id="explore-button">${icon("grid")}Or explore at your own pace</button></div><div class="hero-metadata"><span>40 MINUTES</span><span class="meta-dot"></span><span>10 CHAPTERS</span><span class="meta-dot"></span><span>ONE CLEARER CURRENT</span></div><p class="hero-quote">“${chapter.thought}”</p>` : ""}${cards}${demo}${i === 9 ? `<p class="closing-thought">“${chapter.thought}”</p><button class="sources-button" id="sources-button">Sources &amp; demo preparation ↗</button>` : ""}${!hero ? `<div class="chapter-foot"><span class="live-dot"></span>${time(chapter.start)} — ${time(chapter.start + chapter.duration)}<span>·</span>${chapter.duration / 60} MIN CHAPTER</div>` : ""}</div></section>`;
+      const lab = i === 3 ? `<aside class="retry-lab" aria-labelledby="lab-title"><div class="lab-heading"><div><p class="demo-tag">TRY THE IDEA · LOCAL SIMULATION</p><h3 id="lab-title">One event. Two attempts. How many alerts?</h3></div><output id="lab-count" aria-live="polite">0 delivered · 0 retries ignored</output></div><label class="lab-toggle" for="deduplicate"><input type="checkbox" id="deduplicate">Deduplicate repeated requests</label><div class="lab-actions"><button id="new-alert">Send a new alert</button><button id="retry-alert" disabled>Retry same request</button><button id="reset-alerts">Reset</button></div><p id="lab-status" role="status">Send an alert, then retry it. Compare the result with deduplication enabled.</p><p class="lab-disclaimer">Illustrative, in-memory behavior only. Nothing is sent. Real implementations need durable storage, concurrency handling, and an expiry policy. Changing the option resets this example.</p></aside>` : "";
+      return `<section id="chapter-${i + 1}" class="chapter mood-${chapter.mood}${detail ? " has-detail" : ""}" aria-labelledby="heading-${i}" data-chapter="${i}"><div class="chapter-content"><p class="eyebrow"><span class="eyebrow-line"></span>${chapter.label}</p><${heading} id="heading-${i}">${chapter.heading}</${heading}><p class="chapter-description">${chapter.description}</p>${hero ? `<div class="hero-actions"><button class="primary-button" id="begin-button">Begin the journey ${icon("arrow")}</button><button class="quiet-link" id="explore-button">${icon("grid")}Or explore at your own pace</button></div><div class="hero-metadata"><span>40 MINUTES</span><span class="meta-dot"></span><span>10 CHAPTERS</span><span class="meta-dot"></span><span>ONE CLEARER CURRENT</span></div><p class="hero-quote">“${chapter.thought}”</p>` : ""}${cards}${demo}${lab}${i === 9 ? `<p class="closing-thought">“${chapter.thought}”</p><button class="sources-button" id="sources-button">Sources &amp; demo preparation ↗</button>` : ""}${!hero ? `<div class="chapter-foot"><span class="live-dot"></span>${time(chapter.start)} — ${time(chapter.start + chapter.duration)}<span>·</span>${chapter.duration / 60} MIN CHAPTER</div>` : ""}</div></section>`;
     }).join("");
     $("chapter-rail").innerHTML = chapters.map((chapter, i) => `<a class="rail-link${i === 0 ? " active" : ""}" href="#chapter-${i + 1}" data-go="${i}" aria-label="Chapter ${i + 1}: ${chapter.title}" ${i === 0 ? 'aria-current="step"' : ""}><span>${pad(i + 1)}</span></a>`).join("");
     $("chapter-grid").innerHTML = chapters.map((chapter, i) => `<button class="chapter-choice" data-go="${i}" ${i === 0 ? 'aria-current="step"' : ""}><span class="choice-number">${pad(i + 1)}</span><span><span class="choice-title">${chapter.title}</span><span class="choice-time">${time(chapter.start)} — ${time(chapter.start + chapter.duration)} · ${chapter.duration / 60} minutes</span></span></button>`).join("");
   }
 
-  function announce(message) { $("status").textContent = message; }
+  function announce(message) {
+    $("status").textContent = message;
+    $("status").classList.add("visible");
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => $("status").classList.remove("visible"), 4500);
+  }
   function chapterAt(position) {
     return Math.max(0, chapters.findLastIndex((chapter) => position >= chapter.start));
   }
@@ -58,11 +61,12 @@
     const chapter = chapters[current];
     $("notes-title").textContent = chapter.title;
     $("notes-kicker").textContent = `PRESENTER VIEW · CHAPTER ${pad(current + 1)} · ${time(chapter.start)}—${time(chapter.start + chapter.duration)}`;
-    $("notes-content").innerHTML = `${chapter.notes.map((note) => `<p>${escape(note)}</p>`).join("")}<p class="presenter-cue">${escape(chapter.cue)}</p><p><a href="${sourceURL}" target="_blank" rel="noopener noreferrer">Official Universe 2026 announcements ↗</a></p>`;
+    $("notes-content").innerHTML = `<details class="spoken-script"><summary>Spoken story · full and condensed versions</summary><p>${escape(chapter.script.full)}</p><p><strong>Condensed:</strong> ${escape(chapter.script.brief)}</p><p><strong>Closing thought:</strong> ${escape(chapter.script.closing)}</p></details>${chapter.notes.map((note) => `<p>${escape(note)}</p>`).join("")}<p class="presenter-cue">${escape(chapter.cue)}</p><p><a href="${sourceURL}" target="_blank" rel="noopener noreferrer">Official Universe 2026 announcements ↗</a></p>`;
   }
   function updateChapter(index, scroll = false) {
     const changed = current !== index;
     current = index;
+    window.dispatchEvent(new CustomEvent("flow:chapter", { detail: { index } }));
     $("current-number").textContent = pad(index + 1);
     $("current-title").textContent = chapters[index].title;
     $("previous-button").disabled = index === 0;
@@ -104,22 +108,28 @@
     if (!playing) return;
     elapsed = Math.min(total, (now - anchor) / 1000);
     const next = chapterAt(elapsed);
-    if (next !== current) updateChapter(next, true);
+    if (next !== current) {
+      if (speechActive) pendingChapter = next;
+      else updateChapter(next, true);
+    }
     updateClock();
     if (elapsed >= total) {
-      pause(true);
-      announce("The 40-minute journey is complete. Thank you, DDD Brisbane.");
+      if (speechActive) {
+        finishingNarration = true;
+        paintPlaying();
+      } else completeJourney();
     } else frame = requestAnimationFrame(tick);
   }
   function paintPlaying() {
     $("play-button").innerHTML = icon(playing ? "pause" : "play");
     $("play-button").setAttribute("aria-label", playing ? "Pause presentation" : elapsed === total ? "Replay presentation" : "Play 40-minute presentation");
-    $("play-state").textContent = playing ? "FOLLOW THE CURRENT" : elapsed === total ? "A LITTLE LESS FRICTION. THANK YOU." : "YOUR JOURNEY, YOUR PACE";
+    $("play-state").textContent = finishingNarration ? "FINISHING THE FINAL SENTENCE" : playing ? "FOLLOW THE CURRENT" : elapsed === total ? "A LITTLE LESS FRICTION. THANK YOU." : "YOUR JOURNEY, YOUR PACE";
   }
   async function play() {
     if (playing) return;
     if (elapsed >= total) seek(0);
     playing = true;
+    finishingNarration = false;
     anchor = performance.now() - elapsed * 1000;
     paintPlaying();
     frame = requestAnimationFrame(tick);
@@ -129,6 +139,7 @@
   function pause(complete = false) {
     if (playing && !complete) elapsed = Math.min(total, (performance.now() - anchor) / 1000);
     playing = false;
+    finishingNarration = false;
     cancelAnimationFrame(frame);
     paintPlaying();
     stopSpeech();
@@ -137,25 +148,109 @@
   }
 
   function stopSpeech() {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     speech = undefined;
+    speechActive = false;
+    speechQueue = [];
+    pendingChapter = undefined;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }
+  function completeJourney() {
+    pause(true);
+    updateChapter(chapters.length - 1, current !== chapters.length - 1);
+    announce("The journey is complete. Thank you, DDD Brisbane.");
+  }
+  function narrationTimeLeft() {
+    const position = playing ? Math.min(total, (performance.now() - anchor) / 1000) : elapsed;
+    return Math.max(0, chapters[current].start + chapters[current].duration - position);
+  }
+  function wordCount(text) { return text.trim().split(/\s+/).length; }
+  function speechEstimate(text) {
+    return wordCount(text) / (voicePaces.get($("voice").value) || 1.65) + 1;
+  }
+  function finishSentence() {
+    if (finishingNarration) { completeJourney(); return; }
+    if (pendingChapter !== undefined) {
+      const next = pendingChapter;
+      pendingChapter = undefined;
+      updateChapter(next, true);
+      return;
+    }
+    speakNextSentence();
+  }
+  function speakNextSentence() {
+    if (!playing || !$("narration").checked) return;
+    if (!speechQueue.length) {
+      $("play-state").textContent = "DEMO & REFLECTION TIME";
+      $("narration-plan").textContent = "This passage is complete. The remaining chapter time is for the demo and reflection.";
+      return;
+    }
+    let text = speechQueue.shift();
+    const closing = chapters[current].script.closing;
+    if (speechEstimate(text) + (text === closing ? 4 : 12) > narrationTimeLeft()) {
+      speechQueue = [];
+      if (text !== closing && speechEstimate(closing) + 4 <= narrationTimeLeft()) text = closing;
+      else {
+        $("narration-plan").textContent = "Leaving room for a natural ending. Narration resumes at the next chapter.";
+        $("play-state").textContent = "SPACE FOR THE NEXT CHAPTER";
+        return;
+      }
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voiceKey = $("voice").value;
+    const selected = voices.find((voice) => voice.voiceURI === voiceKey);
+    utterance.lang = selected?.lang || "en-AU";
+    if (selected) utterance.voice = selected;
+    utterance.rate = 1;
+    let started = performance.now();
+    utterance.onstart = () => { started = performance.now(); };
+    utterance.onend = () => {
+      if (speech !== utterance) return;
+      const seconds = (performance.now() - started) / 1000;
+      if (seconds > .5) {
+        const observed = Math.max(.5, Math.min(3.2, wordCount(text) / seconds * .85));
+        const previous = voicePaces.get(voiceKey);
+        voicePaces.set(voiceKey, previous ? Math.min(previous * .5 + observed * .5, observed * 1.1) : observed);
+      }
+      speech = undefined;
+      speechActive = false;
+      finishSentence();
+    };
+    const failed = (reason) => {
+      if (speech !== utterance) return;
+      speech = undefined; speechActive = false; speechQueue = [];
+      console.error("Narration failed:", reason);
+      $("narration").checked = false;
+      paintSound();
+      $("narration-plan").textContent = `Narration unavailable: ${reason}. The spoken story remains readable in speaker notes.`;
+      announce(`Narration could not play (${reason}). Speaker notes are available with N.`);
+      if (finishingNarration) completeJourney();
+      else if (pendingChapter !== undefined) {
+        const next = pendingChapter; pendingChapter = undefined;
+        updateChapter(next, true);
+      }
+    };
+    utterance.onerror = (event) => failed(event.error);
+    speech = utterance;
+    speechActive = true;
+    try { window.speechSynthesis.speak(utterance); }
+    catch (error) { failed(error.message); }
   }
   function narrate() {
     stopSpeech();
+    if (playing && elapsed >= total) { completeJourney(); return; }
+    paintPlaying();
     if (!playing || !$("narration").checked || !("speechSynthesis" in window)) return;
-    speech = new SpeechSynthesisUtterance(chapters[current].notes.join("\n\n"));
-    speech.lang = "en-AU";
-    const selected = voices.find((voice) => voice.voiceURI === $("voice").value);
-    if (selected) { speech.voice = selected; speech.lang = selected.lang; }
-    speech.rate = .94;
-    speech.onerror = (event) => {
-      if (event.error === "canceled" || event.error === "interrupted") return;
-      console.error("Narration failed:", event.error);
-      $("narration").checked = false;
-      paintSound();
-      announce(`Narration could not play (${event.error}). Speaker notes are available with N.`);
-    };
-    window.speechSynthesis.speak(speech);
+    const script = chapters[current].script;
+    const available = narrationTimeLeft();
+    const version = ["full", "brief", "closing"].find((key) => speechEstimate(script[key]) + (key === "closing" ? 4 : 12) <= available);
+    if (!version) {
+      $("narration-plan").textContent = "Too little time for a complete passage. Narration will begin with the next chapter.";
+      return;
+    }
+    speechQueue = version === "closing" ? [script.closing] : script[version].match(/[^.!?]+[.!?]+(?:["”])?|[^.!?]+$/g).map((sentence) => sentence.trim());
+    $("narration-plan").textContent = `${version === "full" ? "Full" : version === "brief" ? "Condensed" : "Closing"} story selected for ${Math.ceil(available)} seconds remaining. Pacing estimates adapt to the selected voice.`;
+    $("play-state").textContent = `${version.toUpperCase()} STORY · ADAPTIVE NARRATION`;
+    speakNextSentence();
   }
   function loadVoices() {
     const selected = $("voice").value;
@@ -236,6 +331,28 @@
   function showDialog(id) { $(id).showModal(); }
 
   render();
+  let eventNumber = 0;
+  let delivered = 0;
+  let ignored = 0;
+  const seenEvents = new Set();
+  function resetLab() {
+    eventNumber = 0; delivered = 0; ignored = 0;
+    seenEvents.clear();
+    $("retry-alert").disabled = true;
+    $("lab-count").textContent = "0 delivered · 0 retries ignored";
+    $("lab-status").textContent = "Example reset. Send a new alert to begin.";
+  }
+  function deliverAlert() {
+    const duplicate = $("deduplicate").checked && seenEvents.has(eventNumber);
+    if (duplicate) ignored++;
+    else { delivered++; seenEvents.add(eventNumber); }
+    $("lab-count").textContent = `${delivered} delivered · ${ignored} retries ignored`;
+    $("lab-status").textContent = `Event ${eventNumber}: ${duplicate ? "retry ignored; this event was already delivered." : "alert delivered in the local simulation."}`;
+  }
+  $("new-alert").addEventListener("click", () => { eventNumber++; $("retry-alert").disabled = false; deliverAlert(); });
+  $("retry-alert").addEventListener("click", deliverAlert);
+  $("reset-alerts").addEventListener("click", resetLab);
+  $("deduplicate").addEventListener("change", resetLab);
   renderNotes();
   updateChapter(0);
   updateClock();
@@ -258,7 +375,7 @@
     document.documentElement.dataset.theme = theme;
     $("theme-button").innerHTML = icon(theme === "dark" ? "sun" : "moon");
     $("theme-button").setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} mode`);
-    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#071c22" : "#edf3ed";
+    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#060921" : "#f2effa";
   }
   setTheme(storedTheme === "light" ? "light" : "dark");
   $("theme-button").addEventListener("click", () => {
@@ -288,7 +405,10 @@
   $("voice").addEventListener("change", narrate);
   $("all-sound-off").addEventListener("click", () => {
     $("soundscape").value = "off"; $("narration").checked = false;
-    stopAmbient(); stopSpeech(); paintSound(); announce("All sound is off.");
+    stopAmbient(); stopSpeech(); paintSound();
+    if (finishingNarration) completeJourney();
+    else if (playing) paintPlaying();
+    announce("All sound is off.");
   });
   if ("speechSynthesis" in window) {
     loadVoices();
@@ -347,8 +467,12 @@
       return;
     }
     const sections = [...document.querySelectorAll(".chapter")];
-    const index = sections.reduce((best, section, i) => Math.abs(section.getBoundingClientRect().top) < Math.abs(sections[best].getBoundingClientRect().top) ? i : best, 0);
-    if (index !== current) seek(chapters[index].start, false);
+    const focusLine = Math.min(innerHeight * .4, 300);
+    const index = sections.findIndex((section) => {
+      const bounds = section.getBoundingClientRect();
+      return bounds.top <= focusLine && bounds.bottom > focusLine;
+    });
+    if (index >= 0 && index !== current) seek(chapters[index].start, false);
   }
   window.addEventListener("scroll", () => {
     clearTimeout(scrollTimer);

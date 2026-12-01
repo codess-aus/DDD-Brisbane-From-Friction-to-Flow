@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071c22">
+  <meta name="theme-color" content="#060921">
   <meta name="description" content="{{ config.site_description }}">
   <title>{{ config.site_name }} · DDD Brisbane</title>
   <link rel="icon" href="{{ 'assets/drop.svg' | url }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ 'assets/style.css' | url }}">
+  <link rel="stylesheet" href="{{ 'assets/cinematic.css' | url }}">
   <script src="{{ 'assets/story.js' | url }}" defer></script>
   <script src="{{ 'assets/app.js' | url }}" defer></script>
+  <script src="{{ 'assets/scenery.js' | url }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#journey">Skip to the story</a>
@@ -30,21 +32,23 @@
     <symbol id="i-motion" viewBox="0 0 24 24"><path d="M2 7c3-4 5 4 8 0s5 4 8 0 4 0 4 0M2 12c3-4 5 4 8 0s5 4 8 0 4 0 4 0M2 17c3-4 5 4 8 0s5 4 8 0 4 0 4 0"/></symbol>
   </svg>
   <div class="grain" aria-hidden="true"></div>
+  <div class="world-stage" aria-hidden="true"><canvas id="world-canvas"></canvas></div>
+  <div class="scene-location" aria-hidden="true"><span class="scene-coordinate">27°28′ S &nbsp; 153°02′ E</span><span id="scene-name">THE BRISBANE RIVER</span><span id="scene-caption">Every journey begins with a little possibility.</span></div>
   <header class="site-header">
     <a class="brand" href="#chapter-1" aria-label="DDD Brisbane, beginning of presentation">
       <span class="brand-mark"><svg><use href="#i-drop"/></svg></span>
       <span>DDD<span class="brand-place">BRISBANE <span class="brand-year">2026</span></span></span>
     </a>
-    <div class="header-center"><span class="live-dot"></span> A FIELD GUIDE TO FINDING FLOW</div>
+    <div class="header-center"><span class="live-dot"></span> A JOURNEY BETWEEN FOCUS &amp; POSSIBILITY</div>
     <nav class="header-actions" aria-label="Presentation settings">
-      <button class="text-button" id="chapters-button"><svg><use href="#i-grid"/></svg><span>Chapters</span><span class="key-hint">10</span></button>
+      <button class="text-button" id="chapters-button" aria-label="Chapters"><svg><use href="#i-grid"/></svg><span>Chapters</span><span class="key-hint">10</span></button>
       <span class="divider"></span>
       <button class="icon-button" id="motion-button" aria-label="Pause background motion" title="Pause background motion" aria-pressed="false"><svg><use href="#i-motion"/></svg></button>
       <button class="icon-button" id="theme-button" aria-label="Switch to light mode" title="Switch color theme"><svg><use href="#i-sun"/></svg></button>
     </nav>
   </header>
   <nav class="chapter-rail" aria-label="Chapter navigation" id="chapter-rail"></nav>
-  <main id="journey" tabindex="-1"></main>
+  <main id="journey" tabindex="-1"><article id="chapter-1" class="story-fallback">{{ page.content }}</article></main>
   <div class="scroll-invitation" aria-hidden="true"><span></span> SCROLL TO EXPLORE</div>
   <footer class="player" aria-label="Presentation player">
     <label class="sr-only" for="timeline">Presentation position in seconds</label>
@@ -81,7 +85,8 @@
     <input type="range" id="volume" min="0" max="100" value="25">
     <label class="toggle-label" for="narration"><span>Read the speaker story<span class="setting-detail">Uses your browser's text-to-speech voices</span></span><input type="checkbox" id="narration"></label>
     <label for="voice">Narrator voice</label><select id="voice"><option value="">Default browser voice</option></select>
-    <p class="setting-detail">Audio follows Play / Pause. Narration starts at the current chapter's beginning; chapter timings include demo and reflection time. Some system voices may use an online service.</p>
+    <p class="setting-detail">Narration chooses full, condensed, or closing passages to fit the time remaining, learns the voice's pace, and leaves room for demos. Automatic transitions never cut a sentence off. Browser delays can extend the final sentence beyond the planned 40 minutes. Manual pause, navigation, or voice changes restart the adapted passage. Some voices use an online service.</p>
+    <p class="setting-detail" id="narration-plan" role="status">The full spoken story is also available as selectable text in speaker notes.</p>
     <button class="text-button sound-off" id="all-sound-off"><svg><use href="#i-muted"/></svg>Turn all sound off</button>
   </dialog>
   <dialog id="notes-dialog" class="notes-dialog" aria-labelledby="notes-title">
@@ -89,7 +94,7 @@
     <p class="note-disclaimer">Rehearsal script: adapt the examples to your own experience. No personal outcomes or metrics are assumed.</p>
     <div id="notes-content"></div>
   </dialog>
-  <div class="sr-only" role="status" id="status" aria-live="polite"></div>
-  <noscript><div class="no-script">This interactive presentation needs JavaScript. Enable it to view the chapters, player, and speaker notes.</div></noscript>
+  <div class="story-status" role="status" id="status" aria-live="polite"></div>
+  <noscript><style>.player,.chapter-rail,.header-actions,.scroll-invitation,.scene-location{display:none}</style></noscript>
 </body>
 </html>
