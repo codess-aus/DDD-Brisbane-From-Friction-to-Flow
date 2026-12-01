@@ -48,3 +48,11 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published presentation
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 --max-time 30 "$PAGE_URL" --output /tmp/presentation.html
+          grep --quiet '<title>From Friction to Flow' /tmp/presentation.html
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 --max-time 30 "${PAGE_URL%/}/assets/app.js" --output /tmp/presentation-app.js
+          grep --quiet 'The presentation must be exactly 40 minutes.' /tmp/presentation-app.js
