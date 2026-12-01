@@ -1,0 +1,11 @@
+site_name: From Friction to Flow
+site_description: A 40-minute journey through focus, trust, and agentic software development. DDD Brisbane.
+site_url: https://codess-aus.github.io/DDD-Brisbane-From-Friction-to-Flow/
+docs_dir: docs
+theme:
+  name: null
+  custom_dir: theme
+nav:
+  - The journey: index.md
+use_directory_urls: true
+strict: true

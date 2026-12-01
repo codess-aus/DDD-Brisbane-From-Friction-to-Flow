@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071c22">
+  <meta name="description" content="{{ config.site_description }}">
+  <title>{{ config.site_name }} · DDD Brisbane</title>
+  <link rel="icon" href="{{ 'assets/drop.svg' | url }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ 'assets/style.css' | url }}">
+  <script src="{{ 'assets/story.js' | url }}" defer></script>
+  <script src="{{ 'assets/app.js' | url }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#journey">Skip to the story</a>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13Z"/><path d="M8 15a4 4 0 0 0 4 4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5Zm5 5 6 6m0-6-6 6"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M5 3h14v18H5Zm4 5h6m-6 4h6m-6 4h4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-motion" viewBox="0 0 24 24"><path d="M2 7c3-4 5 4 8 0s5 4 8 0 4 0 4 0M2 12c3-4 5 4 8 0s5 4 8 0 4 0 4 0M2 17c3-4 5 4 8 0s5 4 8 0 4 0 4 0"/></symbol>
+  </svg>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="#chapter-1" aria-label="DDD Brisbane, beginning of presentation">
+      <span class="brand-mark"><svg><use href="#i-drop"/></svg></span>
+      <span>DDD<span class="brand-place">BRISBANE <span class="brand-year">2026</span></span></span>
+    </a>
+    <div class="header-center"><span class="live-dot"></span> A FIELD GUIDE TO FINDING FLOW</div>
+    <nav class="header-actions" aria-label="Presentation settings">
+      <button class="text-button" id="chapters-button"><svg><use href="#i-grid"/></svg><span>Chapters</span><span class="key-hint">10</span></button>
+      <span class="divider"></span>
+      <button class="icon-button" id="motion-button" aria-label="Pause background motion" title="Pause background motion" aria-pressed="false"><svg><use href="#i-motion"/></svg></button>
+      <button class="icon-button" id="theme-button" aria-label="Switch to light mode" title="Switch color theme"><svg><use href="#i-sun"/></svg></button>
+    </nav>
+  </header>
+  <nav class="chapter-rail" aria-label="Chapter navigation" id="chapter-rail"></nav>
+  <main id="journey" tabindex="-1"></main>
+  <div class="scroll-invitation" aria-hidden="true"><span></span> SCROLL TO EXPLORE</div>
+  <footer class="player" aria-label="Presentation player">
+    <label class="sr-only" for="timeline">Presentation position in seconds</label>
+    <input id="timeline" class="timeline" type="range" min="0" max="2400" value="0" step="1" aria-valuetext="0 minutes of 40 minutes">
+    <div class="player-inner">
+      <div class="playback-group">
+        <button id="play-button" class="play-button" aria-label="Play 40-minute presentation" title="Play or pause (Space)"><svg><use href="#i-play"/></svg></button>
+        <div class="playback-time"><span id="elapsed">00:00</span><span class="time-slash">/</span><span>40:00</span><span id="play-state">YOUR JOURNEY, YOUR PACE</span></div>
+      </div>
+      <div class="chapter-controls">
+        <button class="icon-button previous" id="previous-button" aria-label="Previous chapter" title="Previous chapter (Left arrow)"><svg><use href="#i-arrow"/></svg></button>
+        <span><span id="current-number">01</span><span class="chapter-total"> / 10</span><span id="current-title">The invitation</span></span>
+        <button class="icon-button" id="next-button" aria-label="Next chapter" title="Next chapter (Right arrow)"><svg><use href="#i-arrow"/></svg></button>
+      </div>
+      <div class="player-tools">
+        <button class="icon-button" id="sound-button" aria-label="Sound and narration settings" title="Sound and narration"><svg><use href="#i-muted"/></svg></button>
+        <button class="icon-button" id="notes-button" aria-label="Open speaker notes" title="Speaker notes (N)"><svg><use href="#i-notes"/></svg></button>
+        <button class="icon-button" id="fullscreen-button" aria-label="Enter fullscreen" title="Toggle fullscreen"><svg><use href="#i-expand"/></svg></button>
+      </div>
+    </div>
+  </footer>
+  <dialog id="chapters-dialog" class="chapters-dialog" aria-labelledby="chapters-title">
+    <div class="dialog-heading"><div><p class="eyebrow">EVERY RIVER STARTS SOMEWHERE</p><h2 id="chapters-title">Choose your current.</h2></div><button class="icon-button close-dialog" aria-label="Close chapters"><svg><use href="#i-close"/></svg></button></div>
+    <p class="dialog-intro">Ten chapters. Forty minutes. Take the whole journey, or find the part you need.</p>
+    <div id="chapter-grid" class="chapter-grid"></div>
+    <p class="dialog-footnote">Navigate with ← → · Play / pause with Space · Speaker notes with N</p>
+  </dialog>
+  <dialog id="sound-dialog" class="settings-dialog" aria-labelledby="sound-title">
+    <div class="dialog-heading"><div><p class="eyebrow">SET THE ATMOSPHERE</p><h2 id="sound-title">Find your sound.</h2></div><button class="icon-button close-dialog" aria-label="Close sound settings"><svg><use href="#i-close"/></svg></button></div>
+    <p class="dialog-intro">A little space to breathe. Sound is always your choice.</p>
+    <label for="soundscape">Ambient sound</label>
+    <select id="soundscape"><option value="off">Off · quiet by default</option><option value="ocean">Ocean · rolling waves</option><option value="river">River · flowing water</option><option value="spa">Still water · ambient tones</option></select>
+    <label for="volume">Ambient volume <output id="volume-value">25%</output></label>
+    <input type="range" id="volume" min="0" max="100" value="25">
+    <label class="toggle-label" for="narration"><span>Read the speaker story<span class="setting-detail">Uses your browser's text-to-speech voices</span></span><input type="checkbox" id="narration"></label>
+    <label for="voice">Narrator voice</label><select id="voice"><option value="">Default browser voice</option></select>
+    <p class="setting-detail">Audio follows Play / Pause. Narration starts at the current chapter's beginning; chapter timings include demo and reflection time. Some system voices may use an online service.</p>
+    <button class="text-button sound-off" id="all-sound-off"><svg><use href="#i-muted"/></svg>Turn all sound off</button>
+  </dialog>
+  <dialog id="notes-dialog" class="notes-dialog" aria-labelledby="notes-title">
+    <div class="dialog-heading"><div><p class="eyebrow" id="notes-kicker">PRESENTER VIEW</p><h2 id="notes-title">The invitation</h2></div><button class="icon-button close-dialog" aria-label="Close speaker notes"><svg><use href="#i-close"/></svg></button></div>
+    <p class="note-disclaimer">Rehearsal script: adapt the examples to your own experience. No personal outcomes or metrics are assumed.</p>
+    <div id="notes-content"></div>
+  </dialog>
+  <div class="sr-only" role="status" id="status" aria-live="polite"></div>
+  <noscript><div class="no-script">This interactive presentation needs JavaScript. Enable it to view the chapters, player, and speaker notes.</div></noscript>
+</body>
+</html>
